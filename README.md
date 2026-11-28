@@ -1,16 +1,7 @@
-# Forge
+# Wealth — Cash to Crystal
 
-**Forge** is a 2D mining tycoon prototype. The game opens directly on your baseplate. Tap a machine to interact with it, then close the menu to return to the yard.
+A pixel-art asset library for an incremental game. It includes 64 transparent **16×16 PNGs** across six collections: Cash & Banking, Coins & Tokens, Gold & Bullion, Gem Currencies, Crystal Drops, and Boosts & Rebirth.
 
-Run `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/`. No accounts, backend, or build step are required.
+Open `index.html` in a web browser to browse, search, preview, or download sprites. All artwork is embedded, so a downloaded copy of `index.html` also works offline. The original sprites are in `assets/icons/`, and the combined [Cash to Crystal atlas](assets/cash-to-crystal.png) is available separately.
 
-## Controls
-
-- **Move:** tap or click the floor to walk. On desktop, use WASD or the arrow keys.
-- **Interact:** tap a machine or its label to open its menu. Press **E** near a machine, or **I** for inventory.
-- **Camera:** drag to pan, pinch or scroll to zoom, and use the on-screen buttons to zoom or reset the view.
-- **Tutorial:** the first shift guides you through moving, generating power, mining, inspecting inventory, and selling ore. Open **?** to replay it.
-
-The Dynamo produces 20 energy per crank. The drill uses 5 energy every three seconds to mine one ore, and waits when it runs out of power. Use the Ore Exchange to sell your stockpile, or sell individual items from Inventory. Progress is stored in your browser. Mining does not progress while the page is closed or hidden.
-
-Original artwork is retained in `assets/` for use in the game.
+If the art changes, run `python3 scripts/embed-library-assets.py` from the repository root to regenerate the embedded manifest and PNGs. Use nearest-neighbor filtering when scaling the sprites in a game.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the offline PNG payload in library.html from its asset manifest."""
+"""Refresh the offline PNG payload in index.html from its asset manifest."""
 
 import base64
 import json
@@ -7,10 +7,11 @@ import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-library = root / 'library.html'
+library = root / 'index.html'
 html = library.read_text(encoding='utf-8')
 manifest = json.loads(re.search(r'<script id="manifest"[^>]*>(.*?)</script>', html, re.S)[1])
 folders = {'loot': 'assets/icons', 'world': 'assets/sprites/mining', 'atlases': 'assets'}
+folders.update({group: f'assets/textures/{group}' for group in ('terrain', 'plot', 'ui')})
 payload = {}
 for group, names in manifest.items():
     folder = folders.get(group, f'assets/icons/{group}')
@@ -29,6 +30,6 @@ updated, sections = re.subn(
     flags=re.S,
 )
 if sections != 1:
-    raise SystemExit('Expected exactly one embedded PNG section in library.html')
+    raise SystemExit('Expected exactly one embedded PNG section in index.html')
 library.write_text(updated, encoding='utf-8')
 print(f'Embedded {len(payload)} PNGs in {library.name}')

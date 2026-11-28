@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111813">
+<title>Wealth — Blackstone Yard</title>
+<link rel="icon" type="image/png" href="assets/icons/mining/deepcore-drill.png">
+<link rel="stylesheet" href="game/yard.css">
+<script defer src="game/yard.js"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="brand-mark"><img src="assets/icons/forge/forging-hammer.png" alt=""></span><span><b>Wealth</b><small>FOUNDRY TYCOON</small></span></div>
+  <span class="bar-center"><i></i> PROTOTYPE / V.01</span>
+  <a class="link" href="index.html">Asset library <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10"/></svg></a>
+</header>
+<main class="wrapper">
+  <section class="top" aria-labelledby="title">
+    <div><p class="eyebrow"><span></span> BLACKSTONE CONSORTIUM <b>/</b> SITE 01</p><h1 id="title">Blackstone Yard<span>.</span></h1><p class="lead">A workshop beneath the mountain. Make power, mine ore, and turn it into coin.</p></div>
+    <div class="stats" aria-label="Your resources">
+      <div class="stat"><span class="stat-icon gold"><img src="assets/icons/gold-coin.png" alt=""></span><div><small>BALANCE</small><strong id="credits">0</strong></div></div>
+      <div class="stat"><span class="stat-icon mint"><img src="assets/icons/workshop/energy-bolt.png" alt=""></span><div><small>ENERGY</small><strong><span id="power">20</span><em> / 100</em></strong></div></div>
+      <div class="stat"><span class="stat-icon slate"><img src="assets/icons/mining/iron-fines.png" alt=""></span><div><small>STORED ORE</small><strong id="stored">0</strong></div></div>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="map-shell" aria-labelledby="map-heading">
+      <header class="map-top"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg><h2 id="map-heading">Tycoon map</h2></div><span><b>01</b> / BLACKSTONE QUARRY</span></header>
+      <div class="viewport" id="viewport" tabindex="0" aria-label="Interactive mining map. Drag or use arrow keys to pan. Pinch, scroll, or use plus and minus to zoom.">
+        <canvas id="map" aria-hidden="true"></canvas>
+        <div class="map-vignette" aria-hidden="true"></div>
+        <div class="map-badge"><i></i><span id="map-state">YARD ONLINE</span></div>
+        <div class="map-stations" id="map-stations" aria-label="Map stations">
+          <button type="button" data-station="generator" class="map-pin"><span>01</span> Dynamo</button>
+          <button type="button" data-station="drill" class="map-pin"><span>02</span> Deepcore Drill</button>
+          <button type="button" data-station="sell" class="map-pin"><span>03</span> Ore Exchange</button>
+        </div>
+        <div class="map-tools" aria-label="Camera controls">
+          <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="recenter" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><circle cx="12" cy="12" r="2"/></svg></button>
+        </div>
+        <div class="compass" aria-hidden="true"><b>N</b><svg viewBox="0 0 22 25"><path d="m11 3 6 17-6-4-6 4z"/></svg></div>
+      </div>
+      <div class="map-footer"><span class="pointer-controls"><kbd>DRAG</kbd> Pan <b>·</b> <kbd>SCROLL</kbd> Zoom</span><span class="touch-controls"><kbd>DRAG</kbd> Pan <b>·</b> <kbd>PINCH</kbd> Zoom</span><span id="zoom-label">100%</span></div>
+    </section>
+    <aside class="control" aria-label="Yard controls">
+      <div class="panel-head"><div><p class="eyebrow">YARD CONTROL</p><h2>Operations</h2></div><span class="online"><i></i> ONLINE</span></div>
+      <div class="tabs" aria-label="Control views"><button type="button" id="tab-ops" aria-pressed="true" aria-controls="operations">Stations</button><button type="button" id="tab-inv" aria-pressed="false" aria-controls="inventory">Inventory <span id="inventory-badge">0</span></button></div>
+      <div id="operations" class="panel-body">
+        <article class="station generator" id="station-generator">
+          <div class="station-head"><div class="station-icon"><img src="assets/sprites/mining/crank-dynamo.png" alt=""></div><div><small>01 / POWER</small><h3>Crank Dynamo</h3></div><span class="station-mark">+20</span></div>
+          <p>Turn the crank to charge your yard.</p>
+          <div class="progress" id="power-meter" role="progressbar" aria-label="Stored energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><div id="power-fill"></div></div>
+          <button type="button" class="action power-action" id="generate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg> Generate energy</button>
+        </article>
+        <article class="station drill" id="station-drill">
+          <div class="station-head"><div class="station-icon"><img src="assets/icons/mining/deepcore-drill.png" alt=""></div><div><small>02 / EXTRACTION</small><h3>Deepcore Drill</h3></div><span class="station-mark" id="drill-state">IDLE</span></div>
+          <p id="drill-copy">Uses 5 energy per mining cycle.</p>
+          <div class="progress drill-progress" id="drill-progress" role="progressbar" aria-label="Mining cycle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div id="drill-fill"></div></div>
+          <button type="button" class="action drill-action" id="toggle-drill">Start mining <span aria-hidden="true">▶</span></button>
+        </article>
+        <article class="station sell" id="station-sell">
+          <div class="station-head"><div class="station-icon"><img src="assets/icons/gold-coin.png" alt=""></div><div><small>03 / TRADE</small><h3>Ore Exchange</h3></div><span class="station-mark" id="sell-value">0</span></div>
+          <p>Sell the ore you've collected for coin.</p>
+          <button type="button" class="action sell-action" data-sell disabled>Sell all ore</button>
+        </article>
+      </div>
+      <div id="inventory" class="panel-body inventory" hidden>
+        <div class="inventory-head"><h3>Ore stockpile</h3><p>Every drop lands here. Sell one unit or clear the stockpile.</p></div>
+        <ul id="ore-list"></ul>
+        <div class="stock-value"><span>Stockpile value</span><strong id="inventory-value">0 coin</strong></div>
+        <button type="button" class="action sell-action" data-sell disabled>Sell all ore</button>
+      </div>
+    </aside>
+  </div>
+  <section class="activity" aria-label="Yard activity"><div class="activity-title"><i></i><span>YARD ACTIVITY</span></div><p id="activity-text" role="status">Welcome to Blackstone Yard. Your drill is ready to start.</p><small>Progress saves locally</small></section>
+  <footer><span>WEALTH / BLACKSTONE YARD</span><span>PROTOTYPE V.01</span></footer>
+</main>
+</body>
+</html>

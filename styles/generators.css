@@ -1,0 +1,691 @@
+/* ============================================================================
+   Quantum Synthesizer & Phase Capacitor Deck
+   ============================================================================ */
+
+.synth-deck {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 18px;
+  padding: 16px 18px;
+}
+
+.synth-osc-col,
+.overdrive-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.osc-header,
+.overdrive-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.synth-status-pill {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.osc-canvas-wrap {
+  height: 62px;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(ellipse at center, rgba(14, 24, 52, 0.95), rgba(5, 8, 18, 0.98));
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  overflow: hidden;
+}
+
+.osc-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.waveform-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.wave-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 6px;
+  min-height: 46px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.72);
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+
+.wave-btn:hover {
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.wave-btn.active[data-wave='sine'] {
+  border-color: var(--cyan);
+  background: rgba(56, 189, 248, 0.15);
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.14);
+}
+
+.wave-btn.active[data-wave='saw'] {
+  border-color: var(--spark);
+  background: rgba(192, 132, 252, 0.15);
+  box-shadow: inset 0 0 12px rgba(192, 132, 252, 0.15);
+}
+
+.wave-btn.active[data-wave='pulse'] {
+  border-color: var(--gold);
+  background: rgba(251, 191, 36, 0.15);
+  box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.15);
+}
+
+.wave-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.wave-sub {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.69rem;
+  color: var(--text-secondary);
+}
+
+.overdrive-mult-tag {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.overdrive-mult-tag.is-surging {
+  color: #fef08a;
+  text-shadow: 0 0 10px var(--gold);
+}
+
+.capacitor-meter {
+  position: relative;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 9, 19, 0.85);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.capacitor-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.55), rgba(251, 191, 36, 0.72));
+  transition: width 0.08s linear;
+}
+
+.capacitor-fill.surging {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.8), rgba(244, 63, 94, 0.8));
+}
+
+.capacitor-text {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.overdrive-trigger-btn {
+  flex: 1;
+  min-height: 58px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(30, 41, 59, 0.75));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.08s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.overdrive-trigger-btn:active {
+  transform: scale(0.985);
+}
+
+.overdrive-trigger-btn.ready {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(234, 88, 12, 0.3));
+  box-shadow: 0 0 22px var(--gold-glow);
+  animation: prestigePulse 1.4s infinite;
+}
+
+.overdrive-trigger-btn.active {
+  border-color: #fb7185;
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(245, 158, 11, 0.28));
+}
+
+.od-btn-main {
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.od-btn-sub {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
+.extra-buffs-strip {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.73rem;
+  color: var(--glyph);
+  text-align: center;
+}
+
+/* ============================================================================
+   Command Bar & Frequency Accelerator
+   ============================================================================ */
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.cmd-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.max-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  min-height: 42px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(45, 212, 191, 0.65);
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.32), rgba(14, 165, 233, 0.28));
+  font-weight: 800;
+  font-size: 0.86rem;
+  letter-spacing: 0.05em;
+}
+
+.max-all-btn:hover {
+  filter: brightness(1.12);
+}
+
+.buy-mode-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 9, 19, 0.75);
+  border: 1px solid var(--border-subtle);
+}
+
+.mode-btn {
+  padding: 6px 11px;
+  min-height: 34px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.mode-btn.active {
+  background: var(--bg-elevated);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.frequency-bar {
+  flex: 1;
+  min-width: 290px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 9, 19, 0.55);
+  border: 1px solid var(--border-subtle);
+}
+
+.freq-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.freq-label {
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+
+.freq-levels {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--cyan);
+}
+
+.freq-mult {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.freq-sub {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
+.freq-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.freq-buy-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px 12px;
+  min-height: 42px;
+  min-width: 126px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+  line-height: 1.15;
+}
+
+.freq-buy-btn span {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.freq-buy-btn strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.freq-max-btn {
+  padding: 0 11px;
+  min-height: 42px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+/* ============================================================================
+   8 Harmonic Oscillator Rows
+   ============================================================================ */
+
+.harmonics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.harmonic-row {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.4fr) minmax(130px, 1fr) minmax(175px, 215px);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  transition: border-color 0.15s;
+}
+
+.harmonic-row:hover:not(.is-locked) {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.harmonic-row.is-locked {
+  opacity: 0.55;
+}
+
+.h-ident {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.h-symbol {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.95rem;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: var(--cyan);
+}
+
+.h-symbol.tier-5,
+.h-symbol.tier-6 {
+  background: rgba(192, 132, 252, 0.14);
+  border-color: rgba(192, 132, 252, 0.42);
+  color: var(--spark);
+}
+
+.h-symbol.tier-7,
+.h-symbol.tier-8 {
+  background: rgba(251, 191, 36, 0.15);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: var(--gold);
+}
+
+.weaver-sym {
+  background: rgba(251, 113, 133, 0.16);
+  border-color: rgba(251, 113, 133, 0.48);
+  color: var(--aether);
+}
+
+.h-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.h-name-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.h-name {
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.h-mult {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+.h-rank-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.h-rank-bar {
+  width: 96px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.h-rank-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--gold));
+  transition: width 0.1s ease;
+}
+
+.h-rank-txt {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.h-amount-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.h-amount {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.h-rate {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.h-buy-col {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.weaver-btns {
+  gap: 6px;
+}
+
+.h-buy-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(15, 23, 42, 0.85));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  line-height: 1.15;
+  transition: border-color 0.12s, transform 0.06s;
+}
+
+.h-buy-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.h-buy-btn.rank-complete-next:not(:disabled) {
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
+}
+
+.weaver-buy {
+  border-color: rgba(251, 113, 133, 0.55);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(15, 23, 42, 0.85));
+}
+
+.h-buy-qty {
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+}
+
+.h-buy-cost {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+  color: #ffffff;
+}
+
+/* ============================================================================
+   Soft Reset Cards (Octave Shift & Resonance Core)
+   ============================================================================ */
+
+.soft-resets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.reset-card {
+  padding: 15px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.core-card {
+  border-color: rgba(192, 132, 252, 0.28);
+}
+
+.reset-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.reset-title {
+  margin: 2px 0 0;
+  font-size: 1.02rem;
+}
+
+.reset-count {
+  font-family: var(--font-mono);
+  color: var(--cyan);
+}
+
+.core-card .reset-count {
+  color: var(--spark);
+}
+
+.reset-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.reset-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reset-req {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  color: var(--gold);
+}
+
+.reset-action-btn {
+  padding: 8px 16px;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.18);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.reset-action-btn.core-btn {
+  border-color: rgba(192, 132, 252, 0.65);
+  background: rgba(192, 132, 252, 0.2);
+}
+
+/* ============================================================================
+   Mobile Generator Layout (<= 768px)
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .synth-deck {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .osc-canvas-wrap {
+    height: 48px;
+  }
+
+  .command-bar {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .cmd-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .max-all-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .frequency-bar {
+    min-width: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .freq-btns {
+    width: 100%;
+  }
+
+  .freq-buy-btn {
+    flex: 1;
+    align-items: center;
+  }
+
+  .harmonic-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'ident amt'
+      'buy buy';
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .h-ident { grid-area: ident; }
+  .h-amount-col { grid-area: amt; }
+  .h-buy-col { grid-area: buy; }
+
+  .h-buy-btn {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+  }
+
+  .soft-resets-grid {
+    grid-template-columns: 1fr;
+  }
+}

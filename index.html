@@ -1,54 +1,21 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#137780">
-  <title>Wealth Island</title>
-  <link rel="icon" href="assets/game/cash-bill.png" type="image/png">
-  <link rel="stylesheet" href="game/islands.css">
-</head>
-<body>
-<main class="world-view viewport" id="world-view" tabindex="0" aria-label="Wealth Island map; drag to pan, scroll or pinch to zoom. Arrow keys pan; plus and minus zoom; zero resets the camera.">
-  <h1 class="sr">Wealth Island</h1>
-  <div class="layer landscape" id="world"><img src="assets/game/island.png" width="768" height="512" alt="" draggable="false" fetchpriority="high"></div>
-  <div class="layer stations" id="stations" aria-label="Currency stations"></div>
-</main>
-<dialog class="tree-screen" id="tree-dialog" aria-labelledby="tree-title">
-  <div class="tree-view viewport" id="tree-view" tabindex="0" aria-label="Upgrade tree map; drag to pan, scroll or pinch to zoom. Arrow keys pan; plus and minus zoom; zero resets the camera.">
-    <div class="layer tree-world" id="tree-world">
-      <svg class="tree-lines" id="tree-lines" width="760" height="650" aria-hidden="true"></svg>
-      <div id="tree-nodes"></div>
-    </div>
-  </div>
-  <header class="tree-hud" data-ui>
-    <div class="tree-nameplate"><img id="tree-art" alt=""><div><p id="tree-station"></p><h2 id="tree-title"></h2></div></div>
-    <div class="tree-wallet"><small id="wallet-title"></small><strong id="wallet-amount"></strong><span id="wallet-rate"></span></div>
-    <button id="exchange" type="button" class="exchange-button" data-icon="exchange" aria-label="Exchange currency" title="Exchange currency"></button>
-    <button id="close-tree" type="button" data-icon="close" aria-label="Close upgrade tree" title="Close upgrade tree"></button>
-  </header>
-  <div class="tree-tools" data-ui role="group" aria-label="Tree camera">
-    <button id="tree-zoom-out" type="button" data-icon="minus" aria-label="Zoom tree out"></button>
-    <button id="tree-home" type="button" data-icon="target" aria-label="Reset tree camera"></button>
-    <button id="tree-zoom-in" type="button" data-icon="plus" aria-label="Zoom tree in"></button>
-  </div>
-  <section class="node-menu" id="node-menu" data-ui aria-labelledby="menu-title" hidden>
-    <header><img id="menu-art" alt=""><div><p id="menu-level"></p><h3 id="menu-title"></h3></div><button id="close-node" type="button" data-icon="close" aria-label="Close upgrade menu"></button></header>
-    <p id="menu-effect"></p>
-    <div id="menu-purchase">
-      <div class="price-line"><span>Current price</span><strong id="current-price"></strong></div>
-      <div class="purchase-actions"><button id="buy-one" type="button">Buy 1</button><button id="buy-max" type="button"><span>Buy Max</span><small id="bulk-quote"></small></button></div>
-    </div>
-    <p class="menu-note" id="menu-note" hidden></p>
-  </section>
-  <section class="exchange-menu" id="exchange-menu" data-ui aria-labelledby="exchange-title" hidden>
-    <header><img id="exchange-art" alt=""><div><p>STATION EXCHANGE</p><h3 id="exchange-title"></h3></div><button id="close-exchange" type="button" data-icon="close" aria-label="Close exchange menu"></button></header>
-    <p id="exchange-copy"></p>
-    <progress id="exchange-progress" max="1" value="0" aria-label="Progress to the next exchange"></progress>
-    <button id="make-exchange" type="button"></button>
-  </section>
-  <p class="sr" id="announcement" role="status"></p>
-</dialog>
-<script type="module" src="game/islands.mjs"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070a14" />
+    <title>RESONANCE — Harmonic Cascade</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1020'/%3E%3Cpath d='M8 32 Q 18 8, 28 32 T 48 32 T 58 24' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c084fc'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/generators.css" />
+    <link rel="stylesheet" href="./styles/tree.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell"></div>
+    <script type="module" src="./src/main.mjs"></script>
+  </body>
 </html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the standalone incremental sprite library from the PNG files."""
+"""Refresh embedded artwork and build the static /upg entry point."""
 
 import base64
 import json
@@ -39,3 +39,18 @@ for block, payload in [('manifest', manifest), ('embedded-pngs', embedded)]:
         raise SystemExit(f'Expected one {block} section')
 page.write_text(html, encoding='utf-8')
 print(f'Embedded {len(embedded)} PNG files in {page.name}')
+
+# The published tree shares its markup, behaviour, and offline artwork with the
+# library. Track this generated entry so no build step is needed on the host.
+upgrade = root / 'upg' / 'index.html'
+upgrade.parent.mkdir(parents=True, exist_ok=True)
+upgrade_html = html.replace('<body>', '<body data-view="upg">', 1)
+upgrade_html = upgrade_html.replace(
+    '<title>Wealth — Cash to Crystal</title>',
+    '<title>Upgrade Tree — Wealth Labs</title>',
+    1,
+)
+upgrade_html = upgrade_html.replace('<div id="library-view">', '<div id="library-view" hidden>', 1)
+upgrade_html = upgrade_html.replace('<section id="skill-tree" class="skill-tree" hidden', '<section id="skill-tree" class="skill-tree"', 1)
+upgrade.write_text(upgrade_html.replace('<!doctype html>', '<!doctype html>\n<!-- Generated from index.html by scripts/embed-library-assets.py. -->', 1), encoding='utf-8')
+print(f'Built {upgrade.relative_to(root)}')

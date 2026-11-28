@@ -1,253 +1,204 @@
-import {currencies,fresh,restore,income,advance,upgradeState,buy,tradeYield,convert} from './economy.mjs';
+import {currencies,fresh,restore,income,advance,isVisible,quote,buy,tradeYield,convert} from './economy.mjs';
+import {camera} from './camera.mjs';
 
 const $=id=>document.getElementById(id);
-const image=name=>`assets/game/${name}.png`;
+const art=name=>`assets/game/${name}.png`;
 const icons={
-  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', check:'<path d="m4 12 5 5L20 6"/>', plus:'<path d="M12 5v14M5 12h14"/>', minus:'<path d="M5 12h14"/>', clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-  compass:'<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2z"/>', target:'<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
-  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/>', arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
-  hand:'<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v4c0 5-3 8-7 8-3 0-5-2-7-5l-2-3c-.7-1.8 1-2.5 2-1z"/>',
+  arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  exchange:'<path d="M3 7h17m-5-4 5 4-5 4M21 17H4m5-4-5 4 5 4"/>',
+  close:'<path d="m6 6 12 12M6 18 18 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+  target:'<circle cx="12" cy="12" r="5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
 };
 const svg=key=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=svg(el.dataset.icon));
-const formatMoney = (n,d=0)=>`$${formatNumber(n,d)}`;
-const counters=[0,1,2].map(maximumFractionDigits=>new Intl.NumberFormat('en-US',{maximumFractionDigits}));
-const largeNumber=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
-const formatNumber=(n,d=0)=>{
-  if(n>=1e9) return largeNumber.format(n);
-  const factor=10**d;
-  return counters[d].format(Math.floor(n*factor+1e-7)/factor);
-};
-const units=(i,amount,d=0)=>i===0?formatMoney(amount,d):`${formatNumber(amount,d)} ${currencies[i].name}`;
-const css=c=>`--tone:${c.color};--tint:${c.tint};--light:${c.glow}`;
-const statusLabels={owned:'Unlocked',ready:'Available',saving:'Saving',locked:'Locked',undiscovered:'Undiscovered'};
-const statusIcons={owned:'check',ready:'plus',saving:'clock',locked:'lock',undiscovered:'lock'};
-const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const smallScreen=()=>matchMedia('(max-width: 850px)').matches;
+const numbers=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
+const num=n=>n>=1e8?compact.format(n):numbers.format(n);
+const balance=n=>num(Math.floor(n*100+1e-7)/100);
+const amount=(i,n)=>i===0?`$${num(n)}`:`${num(n)} ${currencies[i].name}`;
+const change=(el,text)=>{if(el.textContent!==text)el.textContent=text;};
+const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+const css=c=>`--accent:${c.glow};--leaf:${c.tint};--deep:${c.color}`;
 const saveKey='wealth-islands-v1';
-let storage=true, state;
+let state, rates, storage=true;
 try{state=restore(JSON.parse(localStorage.getItem(saveKey)));}catch{state=fresh();}
-let rates=income(state), island=0, selection=1, progressTier=-1;
-const elapsed=advance(state,Date.now(),rates);
+rates=income(state);advance(state,Date.now(),rates);
 function save(){
   if(!storage)return;
-  try{localStorage.setItem(saveKey,JSON.stringify(state));}
-  catch{storage=false;$('save-state').textContent='Local save unavailable';}
+  try{localStorage.setItem(saveKey,JSON.stringify(state));}catch{storage=false;}
 }
-function say(message){$('announcement').textContent=message;}
 save();
-if(elapsed>=60)say('Your islands kept earning while you were away.');
-$('wallet').innerHTML=currencies.map((c,i)=>`<div class="wallet-cell" style="${css(c)}" id="wallet-${i}"><img src="${image(c.art)}" alt=""><div><small>${c.name}</small><strong>—</strong><em></em></div></div>`).join('');
-$('markers').innerHTML=currencies.map((c,i)=>`<button type="button" class="marker" data-island="${i}" style="${css(c)}"><img src="${image(c.art)}" alt=""><span>${c.island}</span><span class="island-status"></span></button>`).join('');
-$('island-nav').innerHTML=currencies.map((c,i)=>`<button type="button" data-island="${i}" style="${css(c)}"><img src="${image(c.art)}" alt=""><span>${c.name}</span><span class="island-status"></span></button>`).join('');
-const wallets=[...$('wallet').children], markers=[...$('markers').children], destinations=[...$('island-nav').children];
-const nodeCoordinates=[[50,13.3],[25.33,34.57],[74.67,34.57],[25.33,60.1],[74.67,60.1],[50,89.9]];
-const edges=[...document.querySelectorAll('[data-edge]')].map(line=>[line,Number(line.dataset.edge.split('-')[0])]);
-let nodeButtons=[];
-const setText=(element,text)=>{if(element.textContent!==text)element.textContent=text;};
-function updateDiscovery(){
-  progressTier=state.tier;
-  setText($('charted'),String(state.tier+1));
-  currencies.forEach((c,i)=>{
-    const locked=i>state.tier;
-    wallets[i].classList.toggle('is-closed',locked);
-    for(const button of [markers[i],destinations[i]]){
-      button.classList.toggle('is-closed',locked);
-      button.querySelector('.island-status').innerHTML=svg(locked?'lock':'arrow');
-      button.setAttribute('aria-label',`${c.island}${locked?' (undiscovered)':''}`);
-    }
+const worldView=$('world-view'), dialog=$('tree-dialog'), treeView=$('tree-view'), menu=$('node-menu'), exchange=$('exchange-menu');
+const announce=text=>change($('announcement'),text);
+let station=null, activeNode=null, opener=null, exchangeConfirm=false;
+$('stations').innerHTML=currencies.map((c,i)=>`<button type="button" class="station" data-station="${i}" style="${css(c)}" aria-haspopup="dialog"><img src="${art(c.art)}" alt=""><span><b>${c.island}</b><small></small></span>${svg('arrow')}</button>`).join('');
+const stationButtons=[...$('stations').children];
+const graph=[[380,95],[380,220],[239,348],[521,348],[239,474],[380,600]];
+let nodeButtons=[], paths=[];
+const treeCam=camera(treeView,$('tree-world'),c=>{
+  $('tree-zoom-out').disabled=c.zoom<=c.min+.001;
+  $('tree-zoom-in').disabled=c.zoom>=c.max-.001;
+  positionMenu(c);
+},(w,h)=>({
+  zoom:clamp(Math.min(w/425,(h-105)/590),.53,1.2),min:.38,max:2.35,
+  x:380,y:330,centerY:.55,bounds:{left:125,right:635,top:65,bottom:622},
+}));
+const islandCam=camera(worldView,$('world'),c=>{
+  const {clientWidth:w,clientHeight:h}=worldView;
+  currencies.forEach((entry,i)=>{
+    const button=stationButtons[i], p=c.screenAt(entry.x*768/100,entry.y*512/100);
+    // Keep labels legible at all zoom levels; avoid clipping a visible station's tag.
+    const space=button.offsetWidth/2 || 65;
+    button.style.left=`${clamp(p.x,space+3,w-space-3)}px`;button.style.top=`${p.y}px`;
+    button.style.setProperty('--hit-height',`${Math.min(180,70*c.zoom)}px`);
+    button.hidden=p.x<-12||p.x>w+12||p.y<0||p.y>h;
   });
-}
-function openIsland(index,{jump=false,reveal=false}={}){
-  island=index;
-  const options=currencies[island];
-  selection=options.nodes.findIndex((_,i)=>i>0&&['ready','saving'].includes(upgradeState(state,island,i)));
-  if(selection===-1)selection=island>state.tier?1:5;
-  $('island-art').src=image(options.art);
-  setText($('island-kicker'),`ISLAND ${options.number} / ${options.name.toUpperCase()}`);
-  setText($('island-title'),options.island);setText($('island-flavor'),options.flavor);
-  $('inspector').style.cssText=css(options);
-  for(const list of [markers,destinations]) list.forEach((button,i)=>button.setAttribute('aria-current',String(i===island)));
-  $('tree-nodes').innerHTML=options.branches.map((title,i)=>`<span class="branch-name" style="--x:${i?74.67:25.33}%">${title}</span>`).join('')+options.nodes.map((node,i)=>`<button type="button" class="upgrade-node" data-node="${i}" style="--x:${nodeCoordinates[i][0]}%;--y:${nodeCoordinates[i][1]}%"><img src="${image(node.art)}" alt=""><span class="node-mark"></span></button>`).join('');
-  nodeButtons=[...$('tree-nodes').querySelectorAll('button')];
-  if(jump)focusIsland(index);
-  render();
-  if(reveal&&smallScreen()){
-    $('island-title').focus({preventScroll:true});
-    $('inspector').scrollIntoView({block:'start',behavior:reduce()?'instant':'smooth'});
-  }
-}
-function render(){
-  if(progressTier!==state.tier)updateDiscovery();
-  wallets.forEach((cell,i)=>{
-    const locked=i>state.tier, amount=state.balances[i];
-    setText(cell.querySelector('strong'),locked?'—':i===0?formatMoney(amount,2):formatNumber(amount,2));
-    setText(cell.querySelector('em'),locked?'Locked':`${i===0?'$':''}${counters[2].format(rates[i])}/sec`);
-  });
-  const options=currencies[island], active=options.nodes[selection], available=island<=state.tier;
-  setText($('tree-complete'),available?`${state.bought[island].length+1} / ${options.nodes.length} UNLOCKED`:'UNDISCOVERED');
-  nodeButtons.forEach((button,i)=>{
-    const status=upgradeState(state,island,i), pressed=i===selection;
-    if(button.dataset.state!==status){
-      button.dataset.state=status;
-      button.querySelector('.node-mark').innerHTML=svg(statusIcons[status]);
-      button.setAttribute('aria-label',`${options.nodes[i].name} — ${statusLabels[status]}`);
-    }
-    if(button.getAttribute('aria-pressed')!==String(pressed))button.setAttribute('aria-pressed',String(pressed));
-  });
-  edges.forEach(([line,from])=>line.classList.toggle('open',available&&upgradeState(state,island,from)==='owned'));
-  const status=upgradeState(state,island,selection);
-  setText($('upgrade-name'),active.name);setText($('upgrade-effect'),active.effect);setText($('upgrade-state'),statusLabels[status]);
-  const prereq=$('upgrade-prerequisite');
-  prereq.hidden=status!=='locked';
-  if(!prereq.hidden)setText(prereq,`Requires ${active.needs.filter(i=>upgradeState(state,island,i)!=='owned').map(i=>options.nodes[i].name).join(' and ')}.`);
-  $('buy').disabled=status!=='ready';
-  setText($('buy-label'),{owned:'Upgrade unlocked',ready:'Buy upgrade',saving:'Saving for upgrade',locked:'Prerequisite needed',undiscovered:'Discover island to upgrade'}[status]);
-  setText($('buy-cost'),selection&&status!=='owned'?units(island,active.cost):'');
-  const next=currencies[island+1], previous=currencies[island-1];
-  const exchangeArt=image(available&&next?next.art:options.art);
-  if($('exchange-icon').getAttribute('src')!==exchangeArt)$('exchange-icon').src=exchangeArt;
-  setText($('exchange-category'),!available?'DISCOVERY':next?'ISLAND EXCHANGE':'THE LAST ISLAND');
-  setText($('exchange-title'),!available?`Discover ${options.island}`:next?`Exchange for ${next.name}`:'Amethyst Resonance');
-  setText($('exchange-copy'),!available?`Trade ${units(island-1,previous.trade)} at ${previous.island} to discover this island.`:next?`Earn 1 ${next.name} per ${units(island,options.trade)}. Trading resets your ${options.name.toLowerCase()} balance and upgrades.`:'Amethyst upgrades increase earlier currencies’ income. There is no further exchange.');
-  $('exchange-meter').hidden=!available||!next;
-  if(available&&next){
-    const made=tradeYield(state,island);
-    $('trade-progress').value=Math.min(1,state.balances[island]/options.trade);
-    setText($('trade-count'),`${iFormat(island,state.balances[island])} / ${iFormat(island,options.trade)}`);
-    $('trade').disabled=made===0;
-    setText($('trade-label'),made?`Trade for ${units(island+1,made)}`:`Need ${units(island,options.trade)}`);
-  }
-  if(dialog.open&&tradeFrom!==null)renderTradeQuote();
-}
-const iFormat=(i,n)=>i===0?formatMoney(n):formatNumber(n);
-function tick(){advance(state,Date.now(),rates);render();}
-$('tree-nodes').addEventListener('click',event=>{
-  const button=event.target.closest('[data-node]');if(!button)return;
-  selection=Number(button.dataset.node);tick();
+},(w,h)=>{
+  const fit=Math.min(w/647,h/404), narrow=w<540;
+  return {zoom:narrow?Math.max(fit,Math.min(1.1,w/365)):fit,min:Math.min(fit*.66,.8),max:Math.max(fit*2.25,2.4),x:384,y:250,bounds:{left:115,right:650,top:107,bottom:398}};
 });
-$('buy').addEventListener('click',()=>{
+islandCam.home();
+function paintWorld(){
+  stationButtons.forEach((button,i)=>{
+    const awake=i<=state.tier;
+    button.classList.toggle('is-dormant',!awake);
+    change(button.querySelector('small'),awake?`${i===0?'$':''}${balance(state.balances[i])} · ${i===0?'$':''}${num(rates[i])}/s`:'Open station');
+  });
+}
+function openTree(i,button){
+  station=i;activeNode=null;opener=button;exchangeConfirm=false;
+  menu.hidden=true;exchange.hidden=true;
+  const c=currencies[i];
+  dialog.style.cssText=css(c);$('tree-art').src=art(c.art);
+  change($('tree-station'),`${c.name} upgrade tree`);change($('tree-title'),c.island);change($('wallet-title'),c.name);
+  $('exchange').hidden=!c.trade;
+  $('exchange').setAttribute('aria-expanded','false');
+  $('tree-nodes').innerHTML=c.nodes.map((n,j)=>{
+    const [x,y]=graph[j];
+    return `<button type="button" class="upgrade-node" data-node="${j}" style="left:${x}px;top:${y}px" hidden aria-expanded="false" aria-controls="node-menu"><img alt="" src="${art(n.art)}"><b>${n.name}</b><span class="node-level"></span><span class="node-price"></span></button>`;
+  }).join('');
+  nodeButtons=[...$('tree-nodes').children];
+  $('tree-lines').innerHTML=c.nodes.flatMap((n,j)=>n.needs.map(from=>{
+    const [x1,y1]=graph[from],[x2,y2]=graph[j], bend=(y1+y2)/2;
+    return `<path data-from="${from}" data-to="${j}" d="M${x1} ${y1}V${bend}H${x2}V${y2}"/>`;
+  })).join('');
+  paths=[...$('tree-lines').children];
+  dialog.showModal();treeCam.home();treeView.focus({preventScroll:true});paint();
+}
+function closeTree(){dialog.close();}
+dialog.addEventListener('close',()=>{station=null;activeNode=null;menu.hidden=true;exchange.hidden=true;opener?.focus({preventScroll:true});});
+$('close-tree').addEventListener('click',closeTree);
+dialog.addEventListener('cancel',e=>{
+  e.preventDefault();if(!exchange.hidden)closeExchange(true);else if(activeNode!==null)closeNode(true);else closeTree();
+});
+$('stations').addEventListener('click',event=>{const b=event.target.closest('[data-station]');if(b)openTree(Number(b.dataset.station),b);});
+$('tree-zoom-out').addEventListener('click',()=>treeCam.zoomBy(.8));
+$('tree-zoom-in').addEventListener('click',()=>treeCam.zoomBy(1.25));
+$('tree-home').addEventListener('click',()=>treeCam.home());
+function positionMenu(cam=treeCam){
+  if(activeNode===null||menu.hidden)return;
+  const {clientWidth:w,clientHeight:h}=treeView;
+  const p=cam.screenAt(...graph[activeNode]), menuW=menu.offsetWidth, menuH=menu.offsetHeight;
+  const edge=72*cam.zoom, bottom=47*cam.zoom;
+  const goesRight=p.x+edge+12+menuW<=w-10;
+  const goesLeft=p.x-edge-12-menuW>=10;
+  const side=w>=595&&(goesRight||goesLeft);
+  menu.style.left=`${clamp(side?(goesRight?p.x+edge+12:p.x-edge-12-menuW):p.x-menuW/2,8,w-menuW-8)}px`;
+  menu.style.top=`${clamp(side?p.y-menuH/2:p.y+bottom+10+menuH<=h-12?p.y+bottom+10:p.y-bottom-menuH-10,Math.min(75,Math.max(8,h-menuH-8)),Math.max(8,h-menuH-8))}px`;
+}
+function inspectNode(index){
+  if(!isVisible(state,station,index))return;
+  closeExchange();activeNode=index;menu.hidden=false;
+  $('menu-art').src=art(currencies[station].nodes[index].art);paintTree();
+  $('close-node').focus({preventScroll:true});
+}
+function closeNode(focus=false){
+  const last=activeNode;activeNode=null;menu.hidden=true;
+  if(last!==null){nodeButtons[last]?.setAttribute('aria-expanded','false');if(focus)nodeButtons[last]?.focus({preventScroll:true});}
+}
+$('tree-nodes').addEventListener('click',e=>{const button=e.target.closest('[data-node]');if(button)inspectNode(Number(button.dataset.node));});
+$('close-node').addEventListener('click',()=>closeNode(true));
+function purchase(max){
+  if(activeNode===null)return;
   advance(state,Date.now(),rates);
-  if(!buy(state,island,selection))return;
-  rates=income(state);save();render();nodeButtons[selection].focus({preventScroll:true});
-  say(`${currencies[island].nodes[selection].name} purchased.`);
-});
-const dialog=$('trade-dialog');
-let tradeFrom=null;
-$('trade').addEventListener('click',()=>{
-  tick();const value=tradeYield(state,island);if(!value)return;
-  tradeFrom=island;
-  renderTradeQuote();
-  dialog.returnValue='cancel';dialog.showModal();
-});
-function renderTradeQuote(){
-  const source=currencies[tradeFrom].name.toLowerCase(), value=tradeYield(state,tradeFrom);
-  setText($('trade-dialog-copy'),`Trade your ${source} balance for ${units(tradeFrom+1,value)}. This clears all ${source} upgrades and any leftover ${source}. Other islands are unaffected.`);
+  const index=activeNode, name=currencies[station].nodes[index].name, n=buy(state,station,index,max);
+  if(!n)return;
+  rates=income(state);save();paint();
+  if(document.activeElement===document.body)$('close-node').focus({preventScroll:true});
+  announce(`${name}: bought ${n} ${n===1?'level':'levels'}.`);
 }
-dialog.addEventListener('close',()=>{
-  const index=tradeFrom;tradeFrom=null;
-  if(dialog.returnValue!=='trade'||index===null)return;
+$('buy-one').addEventListener('click',()=>purchase(false));
+$('buy-max').addEventListener('click',()=>purchase(true));
+function openExchange(){
+  if(!exchange.hidden){closeExchange(true);return;}
+  closeNode();exchangeConfirm=false;exchange.hidden=false;$('exchange').setAttribute('aria-expanded','true');
+  $('exchange-art').src=art(currencies[station+1].art);paintExchange();$('close-exchange').focus({preventScroll:true});
+}
+function closeExchange(focus=false){
+  const wasOpen=!exchange.hidden;exchange.hidden=true;exchangeConfirm=false;
+  $('exchange').setAttribute('aria-expanded','false');if(focus&&wasOpen)$('exchange').focus({preventScroll:true});
+}
+$('exchange').addEventListener('click',openExchange);
+$('close-exchange').addEventListener('click',()=>closeExchange(true));
+$('make-exchange').addEventListener('click',()=>{
   advance(state,Date.now(),rates);
-  const value=convert(state,index);if(!value)return;
-  rates=income(state);save();openIsland(index+1,{jump:true,reveal:true});
-  if(!smallScreen())$('island-title').focus({preventScroll:true});
-  say(`Received ${units(index+1,value)}. ${currencies[index].name} balance and upgrades reset.`);
+  const count=tradeYield(state,station);if(!count)return;
+  if(!exchangeConfirm){exchangeConfirm=true;paintExchange();return;}
+  const i=station;convert(state,i);rates=income(state);save();closeExchange(true);closeNode();paint();
+  announce(`Received ${amount(i+1,count)}. ${currencies[i].name} and its upgrades were reset.`);
 });
-for(const [id,jump] of [['markers',false],['island-nav',true]]) $(id).addEventListener('click',event=>{
-  const button=event.target.closest('[data-island]');if(button)openIsland(Number(button.dataset.island),{jump,reveal:true});
-});
-
-// Camera. World coordinates stay independent of the UI markers, whose hit
-// targets and text remain the same size as the artwork zooms.
-const map=$('islands-map'),world=$('world'), W=1264,H=848;
-let width=0,height=0, x=0,y=0,zoom=1,fit=1,initial=true,frame=0;
-const clamp=(a,lo,hi)=>Math.max(lo,Math.min(a,hi));
-const zoomRange=()=>[fit*.83,Math.max(fit*3.1,.85)];
-function clampCamera(){
-  const w=W*zoom,h=H*zoom;
-  const mx=Math.min(78,width*.22),my=Math.min(78,height*.22);
-  x=clamp(x,Math.min((width-w)/2-mx,width-w-mx),Math.max((width-w)/2+mx,mx));
-  y=clamp(y,Math.min((height-h)/2-my,height-h-my),Math.max((height-h)/2+my,my));
+function paintExchange(){
+  const c=currencies[station], next=currencies[station+1], payout=tradeYield(state,station);
+  change($('exchange-title'),`Exchange for ${next.name}`);
+  change($('exchange-copy'),exchangeConfirm?`Confirm: get ${amount(station+1,payout)} and clear all ${c.name.toLowerCase()} and its upgrade levels.`:`Each ${amount(station,c.trade)} trades for 1 ${next.name}. Exchanging clears this balance and this tree’s purchased levels.`);
+  $('exchange-progress').value=Math.min(1,state.balances[station]/c.trade);
+  $('make-exchange').disabled=!payout;
+  change($('make-exchange'),payout?`${exchangeConfirm?'Confirm':'Trade for'} ${amount(station+1,payout)}`:`Need ${amount(station,c.trade)}`);
 }
-function requestDraw(){
-  if(!frame)frame=requestAnimationFrame(()=>{
-    frame=0;
-    world.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) scale(${zoom})`;
-    currencies.forEach((c,i)=>{
-      const dx=x+c.x*W*zoom/100,dy=y+c.y*H*zoom/100;
-      const labelX=width<520?clamp(dx,58,width-58):dx;
-      markers[i].style.left=`${labelX}px`;markers[i].style.top=`${dy}px`;
-      markers[i].hidden=dx<20||dx>width-20||dy<15||dy>height-15;
-    });
-    const [lo,hi]=zoomRange();$('zoom-in').disabled=zoom>=hi-.002;$('zoom-out').disabled=zoom<=lo+.002;
+function paintTree(){
+  const i=station,c=currencies[i],active=i<=state.tier;
+  change($('wallet-amount'),active?`${i===0?'$':''}${balance(state.balances[i])}`:'—');
+  change($('wallet-rate'),active?`${i===0?'$':''}${num(rates[i])}/s`:'Not earned');
+  paths.forEach(path=>{
+    const to=Number(path.dataset.to), show=isVisible(state,i,to);
+    path.style.display=show?'':'none';path.classList.toggle('earned',show&&quote(state,i,to).level>0);
   });
+  nodeButtons.forEach((button,j)=>{
+    const show=isVisible(state,i,j);button.hidden=!show;
+    if(!show)return;
+    const q=quote(state,i,j),maxed=q.level===q.max;
+    const priceLabel=q.next!==null?amount(i,q.next):maxed?'Maxed':'Discovery';
+    change(button.querySelector('.node-level'),`${q.level} / ${q.max}`);change(button.querySelector('.node-price'),priceLabel);
+    button.classList.toggle('available',q.quantity>0);button.classList.toggle('maxed',maxed);
+    button.setAttribute('aria-expanded',String(activeNode===j));
+  });
+  if(activeNode!==null){
+    const q=quote(state,i,activeNode),node=c.nodes[activeNode];
+    const buyable=q.next!==null&&active;
+    change($('menu-level'),`LEVEL ${q.level} / ${q.max}`);change($('menu-title'),node.name);
+    const effects=[
+      ...Object.entries(node.add).map(([key,value])=>`+${amount(currencies.findIndex(item=>item.id===key),value)}/sec`),
+      ...Object.entries(node.multiply).map(([key,value])=>`+${num((value-1)*100)}% ${key} multiplier`),
+    ];
+    change($('menu-effect'),activeNode===0?node.effect:`${effects.join(' · ')} per level.`);
+    $('menu-purchase').hidden=!buyable;
+    $('menu-note').hidden=buyable;
+    if(buyable){
+      change($('current-price'),amount(i,q.next));
+      $('buy-one').disabled=q.quantity===0;$('buy-max').disabled=q.quantity===0;
+      change($('bulk-quote'),q.quantity?`${q.quantity} for ${amount(i,q.total)}`:'0 affordable');
+    }else{
+      const source=currencies[i-1];
+      change($('menu-note'),active?(activeNode===0?'Starting node.':'Maximum level purchased.'):`Unlock by exchanging ${amount(i-1,source.trade)} at ${source.island}.`);
+    }
+    positionMenu();
+  }
+  if(!exchange.hidden)paintExchange();
 }
-function home(){
-  // On a phone, start just close enough to read the bank; zoom out for the full map.
-  zoom=width<490?Math.max(fit,.43):fit;
-  x=(width-W*zoom)/2;y=(height-H*zoom)/2;
-  clampCamera();requestDraw();
-}
-function sizeMap(){
-  const oldX=(width/2-x)/zoom,oldY=(height/2-y)/zoom, oldFit=fit;
-  width=map.clientWidth;height=map.clientHeight;
-  fit=Math.min(width/W,height/H);
-  if(initial){initial=false;home();return;}
-  if(Math.abs(zoom/oldFit-1)<.01){home();return;}
-  zoom=clamp(zoom*fit/oldFit,...zoomRange());
-  x=width/2-oldX*zoom;y=height/2-oldY*zoom;clampCamera();requestDraw();
-}
-function setZoom(target,cx=width/2,cy=height/2){
-  const next=clamp(target,...zoomRange()), ratio=next/zoom;
-  x=cx-(cx-x)*ratio;y=cy-(cy-y)*ratio;zoom=next;clampCamera();requestDraw();
-}
-function focusIsland(index){
-  const c=currencies[index], px=x+c.x*W*zoom/100, py=y+c.y*H*zoom/100;
-  if(px>width*.16&&px<width*.84&&py>height*.18&&py<height*.82)return;
-  x=width/2-c.x*W*zoom/100;y=height*.59-c.y*H*zoom/100;
-  clampCamera();requestDraw();
-}
-$('zoom-in').addEventListener('click',()=>setZoom(zoom*1.22));
-$('zoom-out').addEventListener('click',()=>setZoom(zoom/1.22));
-$('recenter').addEventListener('click',home);
-map.addEventListener('wheel',event=>{
-  if(event.ctrlKey||event.metaKey)return;
-  event.preventDefault();
-  const bounds=map.getBoundingClientRect(), delta=event.deltaMode===1?event.deltaY*18:event.deltaY;
-  setZoom(zoom*Math.exp(clamp(-delta*.0016,-.5,.5)),event.clientX-bounds.left,event.clientY-bounds.top);
-},{passive:false});
-const pointers=new Map();
-const point=event=>({x:event.clientX,y:event.clientY});
-const pair=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)});
-map.addEventListener('pointerdown',event=>{
-  if(event.button!==0||event.target.closest('button')||pointers.size>=2)return;
-  pointers.set(event.pointerId,point(event));map.setPointerCapture(event.pointerId);map.classList.add('is-panning');
-});
-map.addEventListener('pointermove',event=>{
-  const prev=pointers.get(event.pointerId);if(!prev)return;
-  const current=point(event), other=pointers.size===2?[...pointers].find(([id])=>id!==event.pointerId)[1]:null;
-  pointers.set(event.pointerId,current);
-  if(other){
-    const before=pair(prev,other), after=pair(current,other), bounds=map.getBoundingClientRect();
-    const next=clamp(zoom*(after.d/Math.max(1,before.d)),...zoomRange()), ratio=next/zoom;
-    x=after.x-bounds.left-(before.x-bounds.left-x)*ratio;
-    y=after.y-bounds.top-(before.y-bounds.top-y)*ratio;zoom=next;
-  }else{x+=current.x-prev.x;y+=current.y-prev.y;}
-  clampCamera();requestDraw();
-});
-function endPan(event){pointers.delete(event.pointerId);map.classList.toggle('is-panning',pointers.size>0);}
-for(const event of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(event,endPan);
-map.addEventListener('keydown',event=>{
-  if(event.target!==map)return;
-  const moves={ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]};
-  if(moves[event.key]){event.preventDefault();x+=moves[event.key][0];y+=moves[event.key][1];clampCamera();requestDraw();}
-  else if(event.key==='+'||event.key==='='){event.preventDefault();setZoom(zoom*1.22);}
-  else if(event.key==='-'){event.preventDefault();setZoom(zoom/1.22);}
-  else if(event.key==='0'){event.preventDefault();home();}
-});
-sizeMap();new ResizeObserver(sizeMap).observe(map);
-openIsland(0);
-setInterval(tick,250);setInterval(save,4000);
+function paint(){paintWorld();if(dialog.open&&station!==null)paintTree();}
 function checkpoint(){advance(state,Date.now(),rates);save();}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();else tick();});
+setInterval(()=>{advance(state,Date.now(),rates);paint();},220);
+setInterval(checkpoint,4000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint();else{advance(state,Date.now(),rates);paint();}});
 window.addEventListener('pagehide',checkpoint);
+paint();

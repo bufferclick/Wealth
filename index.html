@@ -2,71 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf8ee">
-  <title>Wealth Islands</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#137780">
+  <title>Wealth Island</title>
   <link rel="icon" href="assets/game/cash-bill.png" type="image/png">
   <link rel="stylesheet" href="game/islands.css">
 </head>
 <body>
-<a class="skip" href="#islands-map">Skip to the map</a>
-<header class="mast">
-  <div class="mast-inner">
-    <a href="./" class="brand"><span class="brand-icon"><img src="assets/game/cash-bill.png" alt=""></span><span>Wealth Islands<small>THE INCREMENTAL ARCHIPELAGO</small></span></a>
-    <div class="wallet" id="wallet" role="group" aria-label="Currency balances"></div>
-    <span class="save-state" id="save-state"><i></i> Autosave on</span>
-  </div>
-</header>
-<main class="shell">
-  <header class="page-head">
-    <div><p class="eyebrow"><span class="head-mark">✦</span> THE OVERWORLD</p><h1>The Archipelago<span>.</span></h1><p class="page-caption">A small bank and a whole sea of possibilities.</p></div>
-    <div class="charted"><span data-icon="compass"></span><div><b><span id="charted">1</span> / 5</b><small>ISLANDS DISCOVERED</small></div></div>
-  </header>
-  <div class="workspace">
-    <section class="map-card" aria-labelledby="map-title">
-      <div class="map" id="islands-map" tabindex="0" role="region" aria-label="Island map" aria-describedby="map-tip">
-        <img class="world" id="world" src="assets/game/archipelago.webp" alt="" draggable="false" fetchpriority="high">
-        <div class="map-shade"></div>
-        <div class="map-badge"><span class="map-badge-icon" data-icon="map"></span><div><h2 id="map-title">World map</h2><small>ARCHIPELAGO · 01</small></div></div>
-        <svg class="map-compass" viewBox="0 0 60 80" aria-hidden="true"><text x="30" y="9">N</text><circle cx="30" cy="41" r="19"/><circle cx="30" cy="41" r="23" stroke-dasharray="1 4"/><path d="M30 14v6m0 42v6M4 41h6m40 0h6"/><path class="needle" d="m30 23 5 18-5-3-5 3z"/><path d="m30 59 5-18-5 3-5-3z"/><circle cx="30" cy="41" r="1.8" class="needle"/></svg>
-        <div class="markers" id="markers"></div>
-        <div class="map-tools" role="group" aria-label="Camera controls">
-          <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
-          <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
-          <button type="button" id="recenter" aria-label="Reset camera" title="Reset camera" data-icon="target"></button>
-        </div>
-        <p class="map-tip" id="map-tip"><span data-icon="hand"></span> <span class="map-mouse">Drag to pan · Scroll to zoom</span><span class="map-touch">Drag to pan · Pinch to zoom</span></p>
-      </div>
-      <nav class="island-nav" id="island-nav" aria-label="Jump to an island"></nav>
-    </section>
-    <aside class="inspector" id="inspector" aria-labelledby="island-title">
-      <header class="island-head"><span class="island-art"><img id="island-art" alt=""></span><div><p class="eyebrow" id="island-kicker"></p><h2 id="island-title" tabindex="-1"></h2><p id="island-flavor"></p></div><a class="to-map" href="#islands-map" title="Back to map" aria-label="Back to map" data-icon="map"></a></header>
-      <div class="tree-heading"><h3>Upgrade tree</h3><span id="tree-complete"></span></div>
-      <div class="upgrade-tree" id="upgrade-tree" role="group" aria-label="Select an upgrade">
-        <svg class="tree-lines" viewBox="0 0 300 188" preserveAspectRatio="none" aria-hidden="true"><path data-edge="0-1" d="M150 25V42H76V65"/><path data-edge="0-2" d="M150 25V42H224V65"/><path data-edge="1-3" d="M76 65V113"/><path data-edge="2-4" d="M224 65V113"/><path data-edge="3-5" d="M76 113V144H150V169"/><path data-edge="4-5" d="M224 113V144H150V169"/></svg>
-        <div id="tree-nodes"></div>
-      </div>
-      <section class="upgrade-detail" aria-labelledby="upgrade-name">
-        <div class="upgrade-copy"><div><h4 id="upgrade-name"></h4><p id="upgrade-effect"></p></div><span class="upgrade-state" id="upgrade-state"></span></div>
-        <p id="upgrade-prerequisite" hidden></p>
-        <button class="buy" id="buy" type="button"><span id="buy-label"></span><strong id="buy-cost"></strong></button>
-      </section>
-      <section class="exchange" id="exchange" aria-labelledby="exchange-title">
-        <div class="exchange-head"><span class="exchange-icon"><img id="exchange-icon" alt=""></span><div><p class="eyebrow" id="exchange-category">ISLAND EXCHANGE</p><h3 id="exchange-title"></h3></div></div>
-        <p id="exchange-copy"></p>
-        <div id="exchange-meter"><div class="trade-meter"><progress id="trade-progress" aria-label="Progress to the next currency" max="1" value="0"></progress><span id="trade-count"></span></div><button class="trade" id="trade" type="button"><span id="trade-label"></span><span data-icon="arrow"></span></button></div>
-      </section>
-    </aside>
-  </div>
-  <footer class="foot"><span>WEALTH ISLANDS <span class="foot-dot">◆</span> FIELD EDITION</span><span>Progress is saved on this device when storage is available.</span></footer>
+<main class="world-view viewport" id="world-view" tabindex="0" aria-label="Wealth Island map; drag to pan, scroll or pinch to zoom. Arrow keys pan; plus and minus zoom; zero resets the camera.">
+  <h1 class="sr">Wealth Island</h1>
+  <div class="layer landscape" id="world"><img src="assets/game/island.png" width="768" height="512" alt="" draggable="false" fetchpriority="high"></div>
+  <div class="layer stations" id="stations" aria-label="Currency stations"></div>
 </main>
-<dialog id="trade-dialog" aria-labelledby="trade-dialog-title">
-  <form method="dialog">
-    <p class="eyebrow">ISLAND EXCHANGE</p><h2 id="trade-dialog-title">Confirm exchange</h2><p id="trade-dialog-copy"></p>
-    <div class="dialog-actions"><button value="cancel" autofocus>Keep saving</button><button value="trade" id="trade-confirm" class="buy">Make exchange</button></div>
-  </form>
+<dialog class="tree-screen" id="tree-dialog" aria-labelledby="tree-title">
+  <div class="tree-view viewport" id="tree-view" tabindex="0" aria-label="Upgrade tree map; drag to pan, scroll or pinch to zoom. Arrow keys pan; plus and minus zoom; zero resets the camera.">
+    <div class="layer tree-world" id="tree-world">
+      <svg class="tree-lines" id="tree-lines" width="760" height="650" aria-hidden="true"></svg>
+      <div id="tree-nodes"></div>
+    </div>
+  </div>
+  <header class="tree-hud" data-ui>
+    <div class="tree-nameplate"><img id="tree-art" alt=""><div><p id="tree-station"></p><h2 id="tree-title"></h2></div></div>
+    <div class="tree-wallet"><small id="wallet-title"></small><strong id="wallet-amount"></strong><span id="wallet-rate"></span></div>
+    <button id="exchange" type="button" class="exchange-button" data-icon="exchange" aria-label="Exchange currency" title="Exchange currency"></button>
+    <button id="close-tree" type="button" data-icon="close" aria-label="Close upgrade tree" title="Close upgrade tree"></button>
+  </header>
+  <div class="tree-tools" data-ui role="group" aria-label="Tree camera">
+    <button id="tree-zoom-out" type="button" data-icon="minus" aria-label="Zoom tree out"></button>
+    <button id="tree-home" type="button" data-icon="target" aria-label="Reset tree camera"></button>
+    <button id="tree-zoom-in" type="button" data-icon="plus" aria-label="Zoom tree in"></button>
+  </div>
+  <section class="node-menu" id="node-menu" data-ui aria-labelledby="menu-title" hidden>
+    <header><img id="menu-art" alt=""><div><p id="menu-level"></p><h3 id="menu-title"></h3></div><button id="close-node" type="button" data-icon="close" aria-label="Close upgrade menu"></button></header>
+    <p id="menu-effect"></p>
+    <div id="menu-purchase">
+      <div class="price-line"><span>Current price</span><strong id="current-price"></strong></div>
+      <div class="purchase-actions"><button id="buy-one" type="button">Buy 1</button><button id="buy-max" type="button"><span>Buy Max</span><small id="bulk-quote"></small></button></div>
+    </div>
+    <p class="menu-note" id="menu-note" hidden></p>
+  </section>
+  <section class="exchange-menu" id="exchange-menu" data-ui aria-labelledby="exchange-title" hidden>
+    <header><img id="exchange-art" alt=""><div><p>STATION EXCHANGE</p><h3 id="exchange-title"></h3></div><button id="close-exchange" type="button" data-icon="close" aria-label="Close exchange menu"></button></header>
+    <p id="exchange-copy"></p>
+    <progress id="exchange-progress" max="1" value="0" aria-label="Progress to the next exchange"></progress>
+    <button id="make-exchange" type="button"></button>
+  </section>
+  <p class="sr" id="announcement" role="status"></p>
 </dialog>
-<p class="sr" id="announcement" role="status"></p>
 <script type="module" src="game/islands.mjs"></script>
 </body>
 </html>

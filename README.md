@@ -1,13 +1,9 @@
-# Wealth Islands
+# Wealth Island
 
-A camera-driven incremental game about a chain of five islands. Drag the world map (or use arrow keys when it has focus), scroll/pinch to zoom, and select an island to open its upgrade tree. No character, controls for movement are camera-only. No rebirth mechanic.
+One fullscreen pixel-art island with five currency stations. Drag to move the camera (no avatar), scroll or pinch to zoom, and select a station to open its upgrade tree. Map and tree cameras also support arrow keys, `+`/`-` and `0` to recenter when focused.
 
-## Play
+- Cash begins at **$1/sec**. Exchange **$10,000 → 1 Gold**, **100 Gold → 1 Emerald**, **50 Emerald → 1 Diamond**, and **30 Diamond → 1 Amethyst**. Exchanges reset the source currency's balance and upgrades only; there is no rebirth.
+- Every station opens, even before its currency is discovered. Buying a prerequisite's first level reveals the upgrades that depend on it. Select a node to see its level cap, next price, and **Buy 1** and **Buy Max** options. Buy Max quotes the affordable levels and their combined price.
+- Progress is saved locally when storage is available. Offline income is capped at eight hours per absence.
 
-Run `python3 -m http.server 5173 --bind 0.0.0.0` from this directory and open the root page. The game is static and does not require a backend or build step.
-
-- Money Island starts with **$1/second**. Its upgrade tree increases income; each **$10,000** of the current balance can be traded for **1 Gold**. An exchange clears all of that island's balance and upgrades, including any remainder. Other islands keep their balances and upgrades.
-- Exchange **100 Gold → 1 Emerald**, **50 Emerald → 1 Diamond**, and **30 Diamond → 1 Amethyst**. Discovering a later island permanently boosts earlier income; its tree unlocks further boosts and production.
-- Progress saves locally where browser storage is available. Offline income is capped at eight hours per absence.
-
-Run `node --test game/economy.test.mjs` for economy tests.
+Serve the project with `python3 -m http.server 5173 --bind 0.0.0.0`. The game is static and needs no backend or build step. Run `node --test game/economy.test.mjs` to test the economy. The island texture is drawn by `scripts/draw-island.py` (Python + Pillow), without any input images.

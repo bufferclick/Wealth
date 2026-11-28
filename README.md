@@ -1,11 +1,13 @@
-# Wealth — Cash to Crystal
+# Wealth Islands
 
-A pixel-art asset library for an incremental game. It includes 64 transparent **16×16 PNGs** across six collections: Cash & Banking, Coins & Tokens, Gold & Bullion, Gem Currencies, Crystal Drops, and Boosts & Rebirth.
+A camera-driven incremental game about a chain of five islands. Drag the world map (or use arrow keys when it has focus), scroll/pinch to zoom, and select an island to open its upgrade tree. No character, controls for movement are camera-only. No rebirth mechanic.
 
-Open `index.html` in a web browser to browse, search, preview, or download sprites. All artwork is embedded, so a downloaded copy of `index.html` also works offline. The original sprites are in `assets/icons/`, and the combined [Cash to Crystal atlas](assets/cash-to-crystal.png) is available separately.
+## Play
 
-After changing `index.html` or the art, run `python3 scripts/embed-library-assets.py` from the repository root to refresh the embedded sprites and regenerate the static `/upg` page. Use nearest-neighbor filtering when scaling the sprites in a game.
+Run `python3 -m http.server 5173 --bind 0.0.0.0` from this directory and open the root page. The game is static and does not require a backend or build step.
 
-## Upgrade Tree
+- Money Island starts with **$1/second**. Its upgrade tree increases income; each **$10,000** of the current balance can be traded for **1 Gold**. An exchange clears all of that island's balance and upgrades, including any remainder. Other islands keep their balances and upgrades.
+- Exchange **100 Gold → 1 Emerald**, **50 Emerald → 1 Diamond**, and **30 Diamond → 1 Amethyst**. Discovering a later island permanently boosts earlier income; its tree unlocks further boosts and production.
+- Progress saves locally where browser storage is available. Offline income is capped at eight hours per absence.
 
-Open **Upgrade Tree** from the library or visit `/upg` on the hosted site. If you have only the downloaded `index.html`, use `index.html#skill-tree` to open the same tree offline. Spend 30 sample points across four branches, then unlock Rebirth. The perks are design examples, not connected to a game economy. Unlocks are saved locally when browser storage is available; **Reset** clears the sandbox progress.
+Run `node --test game/economy.test.mjs` for economy tests.
